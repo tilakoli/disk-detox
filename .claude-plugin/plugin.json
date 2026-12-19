@@ -1,0 +1,10 @@
+{
+  "name": "storage-cleanup",
+  "version": "1.0.0",
+  "description": "Find and safely clear wasted disk space on macOS, Windows and Linux: dev caches, app caches, leftovers from uninstalled apps.",
+  "author": { "name": "Tilak Oli" },
+  "license": "MIT",
+  "homepage": "https://github.com/tilakoli/storage-cleanup",
+  "repository": "https://github.com/tilakoli/storage-cleanup",
+  "keywords": ["disk", "storage", "cleanup", "cache", "macos", "windows", "linux"]
+}
