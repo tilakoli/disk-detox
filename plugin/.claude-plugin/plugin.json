@@ -1,0 +1,22 @@
+{
+  "name": "disk-detox",
+  "displayName": "Disk Detox",
+  "version": "1.0.0",
+  "description": "Free up disk space safely on macOS, Windows and Linux: caches, temp files, old installers, duplicates, large files, leftovers of uninstalled apps and developer caches. Nothing is removed without your approval.",
+  "author": {
+    "name": "Tilak Oli"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/tilakoli/disk-detox",
+  "repository": "https://github.com/tilakoli/disk-detox",
+  "keywords": [
+    "disk space",
+    "storage",
+    "cleanup",
+    "cache",
+    "duplicates",
+    "macos",
+    "windows",
+    "linux"
+  ]
+}
