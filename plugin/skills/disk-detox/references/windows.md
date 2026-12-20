@@ -1,88 +1,36 @@
 # Windows
 
-Use PowerShell. `~` means the home folder, for example `C:\Users\NAME`.
+`~` is the home folder, for example C:\Users\NAME.
 
-## Measure (read-only)
+## What to measure
 
-Free space on the system drive:
-
-```powershell
-Get-PSDrive C | Select-Object Used, Free
-```
-
-Size of known locations, largest first (missing ones are skipped). This adds up file sizes, so sparse disk images (Docker, WSL) can look bigger than the space they really use:
-
-```powershell
-$paths = @(
-  '~\AppData\Local\Temp', '~\AppData\Local\CrashDumps',
-  '~\AppData\Local\Microsoft\Windows\INetCache', '~\AppData\Local\Microsoft\Windows\WER',
-  '~\AppData\Local\Google\Chrome\User Data\Default\Cache',
-  '~\AppData\Local\Microsoft\Edge\User Data\Default\Cache',
-  '~\AppData\Local\BraveSoftware\Brave-Browser\User Data\Default\Cache',
-  '~\AppData\Roaming\Apple Computer\MobileSync\Backup', '~\Apple\MobileSync\Backup',
-  '~\AppData\Local\npm-cache', '~\AppData\Local\Yarn\Cache', '~\AppData\Local\pnpm\store',
-  '~\.bun\install\cache', '~\.gradle\caches', '~\.gradle\daemon', '~\.m2\repository',
-  '~\AppData\Local\pip\Cache', '~\AppData\Local\uv\cache', '~\.cache\huggingface',
-  '~\.cache\puppeteer', '~\AppData\Local\ms-playwright', '~\.cargo\registry',
-  '~\AppData\Local\go-build', '~\.nuget\packages', '~\AppData\Local\Docker\wsl'
-)
-$sizes = foreach ($p in $paths) {
-  if (Test-Path -LiteralPath $p) {
-    $bytes = (Get-ChildItem -LiteralPath $p -Recurse -File -Force -ErrorAction SilentlyContinue |
-              Measure-Object Length -Sum).Sum
-    [pscustomobject]@{ GB = [math]::Round($bytes / 1GB, 2); Path = (Resolve-Path -LiteralPath $p).Path }
-  }
-}
-$sizes | Sort-Object GB -Descending | Format-Table -AutoSize
-Get-ChildItem ~\Downloads -File -Include *.exe, *.msi, *.msix, *.iso -Recurse -Depth 0 |
-  Select-Object Name, @{n='MB'; e={[math]::Round($_.Length / 1MB)}}
-```
+Free space on the system drive, the biggest folders in the home folder, and each location below. Windows reports file sizes rather than allocated space, so disk images (container and Linux-subsystem disks) can look bigger than the space they really use. Say so when they show up.
 
 ## Locations
 
-| Item | Path | Verdict | How to clean |
+| Item | Where | Verdict | How to clean |
 |---|---|---|---|
-| Temporary files | `~\AppData\Local\Temp\*` | Safe; files in use are skipped | Delete the contents, keep the folder |
-| Crash dumps and error reports | `~\AppData\Local\CrashDumps\*`, `~\AppData\Local\Microsoft\Windows\WER\ReportArchive\*`, `...\WER\ReportQueue\*` | Safe | Delete the contents |
-| Internet cache | `~\AppData\Local\Microsoft\Windows\INetCache\*` | Safe | Delete the contents |
-| Thumbnail cache | `~\AppData\Local\Microsoft\Windows\Explorer\thumbcache_*.db` | Safe; in-use files are skipped | Delete directly |
-| Browser web caches | `...\User Data\<profile>\Cache` and `Code Cache` for Chrome, Edge, Brave | Safe; browser closed | Delete directly; never the profile itself |
-| Other app caches | `Cache`, `Code Cache`, `GPUCache` folders inside `~\AppData\Roaming\<app>` and `~\AppData\Local\<app>` | Safe; app closed | Delete directly |
-| Installers in Downloads | `~\Downloads\*.exe`, `*.msi`, `*.msix`, `*.iso` | Your call | Send each file to the Recycle Bin |
-| iPhone / iPad backups | `~\AppData\Roaming\Apple Computer\MobileSync\Backup`, `~\Apple\MobileSync\Backup` | Your call, can't be recreated | Person removes them in iTunes or Apple Devices > Manage Backups |
-| npm cache | `~\AppData\Local\npm-cache\_cacache` | Safe | `npm cache clean --force`, or delete if npm is missing |
-| npx cache | `~\AppData\Local\npm-cache\_npx` | Safe | Delete directly |
-| Yarn / pnpm / Bun | `~\AppData\Local\Yarn\Cache`, `~\AppData\Local\pnpm\store`, `~\.bun\install\cache` | Safe | Yarn and Bun: delete. pnpm: `pnpm store prune` only |
-| Gradle / Maven / NuGet | `~\.gradle\caches`, `~\.gradle\daemon`, `~\.m2\repository`, `~\.nuget\packages` | Gradle safe; Maven and NuGet your call | `gradle --stop` first if installed, then delete |
-| pip / uv / models | `~\AppData\Local\pip\Cache`, `~\AppData\Local\uv\cache`, `~\.cache\huggingface` | pip and uv safe; models your call | Delete directly |
-| Test browsers, Cargo, Go | `~\.cache\puppeteer`, `~\AppData\Local\ms-playwright`, `~\.cargo\registry`, `~\AppData\Local\go-build` | Safe | Delete directly |
-| Docker / WSL disks | `~\AppData\Local\Docker\wsl`, `ext4.vhdx` files under `~\AppData\Local\Packages` | Never delete | Person cleans inside Docker or the Linux distro |
-| Windows.old, Windows Update, Recycle Bin | system locations | Person decides | Settings > System > Storage > Temporary files |
+| Temporary files | Contents of `~\AppData\Local\Temp` | Safe; files in use are skipped | Delete the contents, keep the folder |
+| Crash dumps and error reports | Contents of `~\AppData\Local\CrashDumps` and of the ReportArchive and ReportQueue folders in `~\AppData\Local\Microsoft\Windows\WER` | Safe | Delete the contents |
+| Internet cache | Contents of `~\AppData\Local\Microsoft\Windows\INetCache` | Safe | Delete the contents |
+| Thumbnail cache | The thumbcache files in `~\AppData\Local\Microsoft\Windows\Explorer` | Safe; files in use are skipped | Delete directly |
+| Browser web caches | The Cache and Code Cache folders inside each Chrome, Edge or Brave profile in `~\AppData\Local` | Safe; browser closed | Delete directly. Never remove the profile itself. |
+| Other app caches | Cache, Code Cache and GPUCache folders inside app folders in `~\AppData\Roaming` and `~\AppData\Local` | Safe; app closed | Delete directly |
+| Installers in Downloads | Setup programs, installer packages and ISO files in `~\Downloads` | Your call | Send each file to the Recycle Bin |
+| iPhone and iPad backups | The MobileSync\Backup folder in `~\AppData\Roaming\Apple Computer` or `~\Apple` | Your call; can't be recreated | The person removes them in iTunes or Apple Devices > Manage Backups |
+| Developer tool caches | Cache folders that package managers and build tools keep in `~\AppData\Local` or in hidden folders in the home folder | Safe | Use the tool's own cache-cleaning feature when it's installed, otherwise delete only the cache folder. Never touch the tool's settings or sign-in files. |
+| Downloaded AI models | Model caches in hidden folders in the home folder | Your call | Delete directly once the person agrees |
+| Container and Linux-subsystem disks | Virtual disk files in `~\AppData\Local` | Never delete | The person cleans up inside the app or the Linux distribution |
+| Windows.old, Windows Update files, Recycle Bin | System locations | The person decides | Settings > System > Storage > Temporary files |
 
-## Commands
+## How to remove
 
-Delete a self-rebuilding cache (one path at a time):
-```powershell
-Remove-Item -LiteralPath 'C:\Users\NAME\AppData\Local\pip\Cache' -Recurse -Force
-```
-
-Send an item to the Recycle Bin:
-```powershell
-Add-Type -AssemblyName Microsoft.VisualBasic
-[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile('C:\Users\NAME\Downloads\Setup.exe', 'OnlyErrorDialogs', 'SendToRecycleBin')
-[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory('C:\Users\NAME\AppData\Roaming\OldApp', 'OnlyErrorDialogs', 'SendToRecycleBin')
-```
-
-Remove the contents of a folder but keep it (list first, then remove what you showed):
-```powershell
-Get-ChildItem -LiteralPath 'C:\Users\NAME\AppData\Local\Temp' -Force | Select-Object FullName
-Get-ChildItem -LiteralPath 'C:\Users\NAME\AppData\Local\Temp' -Force |
-  Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-```
+- **To the Recycle Bin:** use the Recycle Bin, not a permanent delete, for anything that isn't a self-rebuilding cache.
+- **Delete directly:** only for the caches marked so above, one quoted path at a time.
+- **Contents only:** list what is inside, show it, then remove each item, skipping files in use.
 
 ## Things only the person can do (some need administrator rights)
 
 - Settings > System > Storage > Cleanup recommendations, and Temporary files (Windows Update, previous Windows installation, Recycle Bin)
-- Component store: `DISM /Online /Cleanup-Image /StartComponentCleanup` as administrator
-- Hibernation file: `powercfg /hibernate off` as administrator (turns off hibernate and Fast Startup)
-- OneDrive: right-click a folder > Free up space. Never delete inside OneDrive to save space.
+- Removing old Windows component files and turning off hibernation, which both need administrator rights
+- OneDrive: right-click a folder and choose Free up space. Never delete inside OneDrive to save space.

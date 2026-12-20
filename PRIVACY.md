@@ -21,7 +21,7 @@ Results such as folder names and sizes appear in your conversation with Claude, 
 
 ## What it changes
 
-Nothing without your explicit approval. Approved items go to your Trash or Recycle Bin, except caches that rebuild themselves, which are deleted. Your documents, photos, mail, messages, passwords, cloud folders and system files are never touched.
+Nothing without your explicit approval. Approved items go to your Trash or Recycle Bin, except caches that rebuild themselves, which are deleted. Your documents, photos, mail, messages, saved logins, cloud folders and system files are never touched.
 
 ## Children
 

@@ -1,90 +1,40 @@
 # macOS
 
-## Measure (read-only)
+`~` is the home folder, for example /Users/NAME.
 
-Free space, then the home folder's biggest top-level items, including hidden ones:
+## What to measure
 
-```bash
-df -h ~
-du -xsh ~/* ~/.[!.]* 2>/dev/null | sort -h | tail -25
-```
-
-Known locations (missing ones are skipped silently):
-
-```bash
-du -sh \
-  ~/Library/Caches ~/Library/Logs \
-  ~/Library/Containers/com.apple.mail/Data/Library/Mail\ Downloads \
-  ~/Library/Application\ Support/MobileSync/Backup \
-  ~/Library/Messages/Attachments \
-  ~/Library/Developer/Xcode/DerivedData ~/Library/Developer/Xcode/Archives \
-  ~/Library/Developer/Xcode/iOS\ DeviceSupport ~/Library/Developer/CoreSimulator/Devices \
-  ~/.npm/_cacache ~/.npm/_npx ~/Library/Caches/Yarn ~/Library/pnpm/store ~/.bun/install/cache \
-  ~/.gradle/caches ~/.gradle/daemon ~/.m2/repository ~/.android/avd \
-  ~/Library/Caches/pip ~/.cache/uv ~/.cache/huggingface ~/.cache/puppeteer \
-  ~/Library/Caches/ms-playwright ~/.cargo/registry ~/Library/Caches/go-build \
-  ~/Library/Caches/CocoaPods ~/Library/Caches/Homebrew \
-  ~/Library/Containers/com.docker.docker \
-  ~/.Trash 2>/dev/null | sort -h
-ls -1 ~/Downloads | grep -iE '\.(dmg|pkg|iso)$'
-```
-
-`du` reports real disk usage, so sparse disk images (Docker and other VMs) show their true size here even when Finder shows a much larger one.
+The biggest items at the top of the home folder (hidden ones included), plus each location below. Use allocated disk usage, so disk images that report a huge size in Finder show what they really take.
 
 ## Locations
 
-| Item | Path | Verdict | How to clean |
+| Item | Where | Verdict | How to clean |
 |---|---|---|---|
-| App caches | `~/Library/Caches/*` (each folder inside) | Safe; quit the app first | Move each folder to Trash |
-| Browser web caches | `~/Library/Caches/Google/Chrome`, `.../BraveSoftware`, `.../Firefox`, `.../Microsoft Edge` | Safe; browser closed | Delete directly; logins and history live elsewhere |
-| Logs and crash reports | `~/Library/Logs/*` | Safe | Delete the contents, keep the folder |
-| Mail attachment copies | `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads/*` | Safe; Mail closed | Move contents to Trash; emails keep the originals |
-| Installers in Downloads | `~/Downloads/*.dmg`, `*.pkg`, `*.iso` | Your call | Move each file to Trash |
-| iPhone / iPad backups | `~/Library/Application Support/MobileSync/Backup` | Your call, can't be recreated | Person removes them: Finder > device > Manage Backups |
-| Messages attachments | `~/Library/Messages/Attachments` | Your call | Person removes them: System Settings > General > Storage > Messages |
-| npm cache | `~/.npm/_cacache` | Safe | `npm cache clean --force`, or delete if npm is missing |
-| npx cache | `~/.npm/_npx` | Safe | Delete directly |
-| Yarn / pnpm / Bun caches | `~/Library/Caches/Yarn`, `~/Library/pnpm/store`, `~/.bun/install/cache` | Safe | Yarn and Bun: delete. pnpm: `pnpm store prune` only |
-| Gradle | `~/.gradle/caches`, `~/.gradle/daemon` | Safe; next build slower | `gradle --stop` if installed, then delete |
-| Maven | `~/.m2/repository` | Your call; slow to re-download | Delete directly |
-| pip / uv | `~/Library/Caches/pip`, `~/.cache/uv` | Safe | Delete directly |
-| Downloaded AI models | `~/.cache/huggingface` | Your call; large to re-download | Delete directly |
-| Test browsers | `~/.cache/puppeteer`, `~/Library/Caches/ms-playwright` | Safe | Delete directly |
-| Cargo / Go | `~/.cargo/registry/cache`, `~/.cargo/registry/src`, `~/Library/Caches/go-build` | Safe | Delete directly |
+| App caches | Each folder inside `~/Library/Caches` | Safe; quit the app first | Move each folder to the Trash |
+| Browser web caches | The Chrome, Brave, Edge and Firefox folders inside `~/Library/Caches` | Safe; browser closed | Delete directly. Logins and history live elsewhere and stay. |
+| Logs and crash reports | Contents of `~/Library/Logs` | Safe | Delete the contents, keep the folder |
+| Mail attachment copies | Contents of `~/Library/Containers/com.apple.mail/Data/Library/Mail Downloads` | Safe; Mail closed | Move the contents to the Trash. The emails keep the originals. |
+| Installers in Downloads | Disk images, installer packages and ISO files in `~/Downloads` | Your call | Move each file to the Trash |
+| iPhone and iPad backups | `~/Library/Application Support/MobileSync/Backup` | Your call; can't be recreated | The person removes them in Finder: select the device, then Manage Backups |
+| Messages attachments | `~/Library/Messages/Attachments` | Your call | The person trims them in System Settings > General > Storage > Messages |
 | Xcode build data | `~/Library/Developer/Xcode/DerivedData` | Safe; Xcode closed | Delete directly |
 | Xcode device support | `~/Library/Developer/Xcode/iOS DeviceSupport` | Safe; recreated when a device is plugged in | Delete directly |
-| Xcode archives | `~/Library/Developer/Xcode/Archives` | Your call; old builds | Move to Trash |
-| Old simulators | `~/Library/Developer/CoreSimulator/Devices` | Your call | `xcrun simctl delete unavailable` only; never delete the folder |
-| CocoaPods / Homebrew caches | `~/Library/Caches/CocoaPods`, `~/Library/Caches/Homebrew` | Safe | CocoaPods: delete. Homebrew: `brew cleanup --prune=all` |
-| Android emulators | `~/.android/avd` | Your call | Person removes them in Android Studio > Device Manager |
-| Docker Desktop disk | `~/Library/Containers/com.docker.docker` | Your call | Person runs `docker system prune -a` or uses Docker Desktop; never delete the folder |
+| Xcode archives | `~/Library/Developer/Xcode/Archives` | Your call; old app builds | Move to the Trash |
+| Simulators | `~/Library/Developer/CoreSimulator/Devices` | Your call | The person removes unused ones in Xcode > Window > Devices and Simulators. Never delete the folder itself. |
+| Developer tool caches | Cache folders that package managers and build tools keep in hidden folders in the home folder or in `~/Library/Caches` | Safe | Use the tool's own cache-cleaning feature when it's installed, otherwise delete only the cache folder. Never touch the tool's settings or sign-in files. |
+| Downloaded AI models | Model caches in hidden folders in the home folder | Your call; large to download again | Delete directly once the person agrees |
+| Container tools | Docker Desktop and similar apps' data in `~/Library/Containers` and `~/Library/Group Containers` | Your call | The person cleans up inside the app. Remove the data folder only if the app is no longer installed, and then to the Trash. |
 | Spotlight index | `~/Library/Metadata/CoreSpotlight` | Never | macOS manages it |
-| Trash | `~/.Trash` | Person decides | Person empties it in Finder |
+| Trash | The Trash | The person decides | The person empties it in Finder |
 
-## Commands
+## How to remove
 
-Delete a self-rebuilding cache (one quoted path at a time):
-```bash
-rm -rf -- "/Users/NAME/Library/Caches/com.example.app"
-```
-
-Move an item to the Trash. The Finder way keeps "Put Back" working; macOS may ask once to allow it:
-```bash
-osascript -e 'tell application "Finder" to delete POSIX file "/Users/NAME/Downloads/Setup.dmg"'
-```
-If that's refused, move it into the Trash folder instead (rename it if the name is taken):
-```bash
-mv -- "/Users/NAME/Downloads/Setup.dmg" ~/.Trash/
-```
-
-Remove the contents of a folder but keep the folder:
-```bash
-find "/Users/NAME/Library/Logs" -mindepth 1 -maxdepth 1 -print
-```
-Show that list, then remove each item it printed with one of the commands above.
+- **To the Trash:** ask Finder to move the item, so "Put Back" keeps working (macOS may ask once to allow this). If that isn't possible, move it into the Trash folder in the home folder, renaming it if the name is taken.
+- **Delete directly:** only for the self-rebuilding caches marked so above, one quoted path at a time.
+- **Contents only:** list what is inside, show it, then remove each item.
 
 ## Things only the person can do
 
-- Time Machine local snapshots: `tmutil listlocalsnapshots /`, then `sudo tmutil thinlocalsnapshots / 999999999999 4`. macOS also removes them by itself when space runs low.
+- Time Machine local snapshots: macOS removes them by itself when space runs low. The person can also remove them with administrator rights.
 - Photos: Photos > Settings > iCloud > Optimize Mac Storage. Never touch the library directly.
 - System Settings > General > Storage lists recommendations and per-app storage that clear space safely.
