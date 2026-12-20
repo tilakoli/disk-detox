@@ -1,4 +1,4 @@
-# storage-cleanup
+# Disk Detox
 
 **Free up disk space on any computer, safely.** A Claude skill for macOS, Windows and Linux that finds what's filling your drive, explains it in plain words, and clears only what you approve.
 
@@ -42,21 +42,21 @@ Nothing is removed without your yes, and the safety rules live in the code, not 
 
 ## Install
 
-**Claude app (claude.ai, desktop):** download `storage-cleanup.skill` from the [latest release](https://github.com/tilakoli/storage-cleanup/releases/latest) and upload it under **Settings > Capabilities > Skills**. Your organization may need to allow custom skills.
+**Claude app (claude.ai, desktop):** download `disk-detox.skill` from the [latest release](https://github.com/tilakoli/disk-detox/releases/latest) and upload it under **Settings > Capabilities > Skills**. Your organization may need to allow custom skills.
 
 **Claude Code:**
 ```
-/plugin marketplace add tilakoli/storage-cleanup
-/plugin install storage-cleanup@storage-cleanup
+/plugin marketplace add tilakoli/disk-detox
+/plugin install disk-detox@disk-detox
 ```
 
 ## Use it without Claude
 
 The scripts also work on their own:
 ```
-python3 skills/storage-cleanup/scripts/scan.py --home --duplicates 10
-python3 skills/storage-cleanup/scripts/clean.py --ids browser-caches app-caches        # preview
-python3 skills/storage-cleanup/scripts/clean.py --ids browser-caches app-caches --yes  # clean
+python3 skills/disk-detox/scripts/scan.py --home --duplicates 10
+python3 skills/disk-detox/scripts/clean.py --ids browser-caches app-caches        # preview
+python3 skills/disk-detox/scripts/clean.py --ids browser-caches app-caches --yes  # clean
 ```
 On Windows, use `py` instead of `python3`. Run `scan.py --help` and `clean.py --help` to see every option.
 
@@ -66,7 +66,7 @@ macOS, Windows 10 and 11, and common Linux desktops. Automated tests run on all 
 
 ## Contributing
 
-Every location the skill knows about is one entry in [`skills/storage-cleanup/scripts/targets.py`](skills/storage-cleanup/scripts/targets.py): its system, paths, safety level and how to clean it. To add one, add an entry and run:
+Every location the skill knows about is one entry in [`skills/disk-detox/scripts/targets.py`](skills/disk-detox/scripts/targets.py): its system, paths, safety level and how to clean it. To add one, add an entry and run:
 ```
 python -m unittest discover -s tests -v
 ```

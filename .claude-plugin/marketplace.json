@@ -1,11 +1,12 @@
 {
-  "name": "storage-cleanup",
+  "name": "disk-detox",
   "owner": {
     "name": "Tilak Oli"
   },
+  "description": "Free up disk space safely on macOS, Windows and Linux.",
   "plugins": [
     {
-      "name": "storage-cleanup",
+      "name": "disk-detox",
       "source": "./",
       "description": "Free up disk space safely on macOS, Windows and Linux.",
       "version": "1.0.0"

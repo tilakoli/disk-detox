@@ -1,10 +1,10 @@
 ---
-name: storage-cleanup
+name: disk-detox
 description: Find and safely free up disk space on macOS, Windows or Linux. Covers caches, temporary files, forgotten installers, duplicate and large files, leftovers from uninstalled apps, phone backups, developer caches, and the mysterious "Documents", "Other" or "System Data" storage. Use when someone says their disk or storage is full or low, asks what is taking up space, or asks to clean up their computer, caches or junk files.
 license: MIT
 ---
 
-# Storage cleanup
+# Disk Detox
 
 Help anyone, technical or not, get disk space back safely. Work in one pass: **scan everything, show one clear list, get one yes, clean, report.** Use the bundled scripts rather than improvising delete commands. They measure real sizes and enforce the safety rules.
 

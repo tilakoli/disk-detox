@@ -13,7 +13,7 @@ import unittest
 from contextlib import redirect_stdout
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "skills", "storage-cleanup", "scripts"))
+sys.path.insert(0, os.path.join(HERE, "..", "skills", "disk-detox", "scripts"))
 
 import common  # noqa: E402
 import scan  # noqa: E402

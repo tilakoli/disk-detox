@@ -1,6 +1,6 @@
 # Security
 
-storage-cleanup removes files, so safety bugs matter. If you find a way to make it remove something it shouldn't (a path outside the home folder, a protected folder, a photo library, an item that wasn't confirmed), please don't open a public issue. Use GitHub's **Report a vulnerability** button on the repository's **Security** tab instead.
+disk-detox removes files, so safety bugs matter. If you find a way to make it remove something it shouldn't (a path outside the home folder, a protected folder, a photo library, an item that wasn't confirmed), please don't open a public issue. Use GitHub's **Report a vulnerability** button on the repository's **Security** tab instead.
 
 Please include your operating system, the command or conversation that triggered it, and the output of `scan.py --json` if you can.
 

@@ -21,5 +21,5 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
       - name: Smoke scan (read-only)
-        run: python skills/storage-cleanup/scripts/scan.py --home --timeout 20
+        run: python skills/disk-detox/scripts/scan.py --home --timeout 20
       - run: python tools/build_skill.py

@@ -1,5 +1,7 @@
 # Changelog
 
+Disk Detox was first developed under the working name storage-cleanup.
+
 ## 1.0.0 - unreleased
 - `scan.py` (read-only) and `clean.py` (preview by default) for macOS, Windows and Linux.
 - Everyday cleanup: app and browser caches, temporary files, logs, crash reports, thumbnail caches, installer files in Downloads, mail attachment copies, leftovers of uninstalled apps.
