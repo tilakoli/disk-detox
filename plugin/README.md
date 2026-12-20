@@ -32,6 +32,8 @@ Just tell Claude *"my disk is almost full"*, *"what's taking up my storage?"* or
 - It moves items to the Trash with Finder (macOS), `gio trash` (Linux) or the Recycle Bin (Windows).
 - It reads folder sizes in your home folder and the list of installed apps. It reads file contents only when you ask it to look for duplicates, to compare them.
 
+Full details are in the [privacy policy](https://github.com/tilakoli/disk-detox/blob/main/PRIVACY.md).
+
 ## Install
 
 - **Claude app:** install Disk Detox from the Claude directory.

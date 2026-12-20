@@ -18,5 +18,8 @@
     "windows",
     "linux"
   ],
-  "displayName": "Disk Detox"
+  "displayName": "Disk Detox",
+  "privacyPolicyUrl": "https://github.com/tilakoli/disk-detox/blob/main/PRIVACY.md",
+  "supportUrl": "https://github.com/tilakoli/disk-detox/issues",
+  "documentationUrl": "https://github.com/tilakoli/disk-detox#readme"
 }

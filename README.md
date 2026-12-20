@@ -45,6 +45,8 @@ Nothing is removed without your yes, and the safety rules live in the code, not 
 - **Scripted edition** (this folder): measuring and cleaning are done by bundled Python scripts that enforce the safety rules in code. Install it from GitHub, as shown below.
 - **Directory edition** ([`plugin/`](plugin)): the same skill written only as instructions, for Anthropic's Claude directory, which accepts plugins without scripts. Claude follows the same safety rules using your computer's standard commands.
 
+Full details are in the [privacy policy](https://github.com/tilakoli/disk-detox/blob/main/PRIVACY.md).
+
 ## Install
 
 **Claude app (claude.ai, desktop):** download `disk-detox.skill` from the [latest release](https://github.com/tilakoli/disk-detox/releases/latest) and upload it under **Settings > Capabilities > Skills**. Your organization may need to allow custom skills.
