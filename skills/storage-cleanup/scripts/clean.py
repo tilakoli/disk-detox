@@ -4,7 +4,7 @@
 Examples:
   python clean.py --ids npm-cache gradle-cache            # show the plan
   python clean.py --ids npm-cache gradle-cache --yes      # do it
-  python clean.py --ids orbstack-data --allow-review --yes
+  python clean.py --ids old-installers --allow-review --yes
   python clean.py --paths "~/Library/Application Support/OldApp" --yes   # to Trash
 
 Safety rules (enforced here, not just in the skill instructions):

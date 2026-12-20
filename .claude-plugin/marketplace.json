@@ -1,11 +1,13 @@
 {
   "name": "storage-cleanup",
-  "owner": { "name": "Tilak Oli" },
+  "owner": {
+    "name": "Tilak Oli"
+  },
   "plugins": [
     {
       "name": "storage-cleanup",
       "source": "./",
-      "description": "Find and safely clear wasted disk space on macOS, Windows and Linux.",
+      "description": "Free up disk space safely on macOS, Windows and Linux.",
       "version": "1.0.0"
     }
   ]

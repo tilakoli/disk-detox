@@ -5,6 +5,7 @@ Examples:
   python scan.py                      # catalog of caches + leftovers
   python scan.py --home               # also break down the home folder
   python scan.py --large-files 1000   # also list files over 1 GB
+  python scan.py --duplicates 10      # also find identical files over 10 MB
   python scan.py --json > scan.json   # machine-readable output
 """
 
@@ -247,6 +248,84 @@ def scan_large_files(threshold_bytes, timeout, limit=25):
     return found[:limit], partial
 
 
+SKIP_DUP_DIRS = {"Library", "AppData", "node_modules", "$Recycle.Bin", ".Trash",
+                 "Applications", "Program Files", "snap"}
+
+
+def _hash(path, limit=None):
+    import hashlib
+    h = hashlib.sha1()
+    read = 0
+    try:
+        with open(path, "rb") as f:
+            while True:
+                chunk = f.read(1 << 20)
+                if not chunk:
+                    break
+                h.update(chunk)
+                read += len(chunk)
+                if limit and read >= limit:
+                    break
+    except OSError:
+        return None
+    return h.hexdigest()
+
+
+def scan_duplicates(threshold_bytes, timeout, limit=25):
+    """Identical files (same size and content) in the user's own folders.
+    Skips hidden folders, app data and system folders."""
+    deadline = time.monotonic() + timeout
+    by_size, partial = {}, False
+    stack = [str(home())]
+    checks = 0
+    while stack and not partial:
+        d = stack.pop()
+        for e in iter_dir(d):
+            checks += 1
+            if checks % 2000 == 0 and time.monotonic() > deadline:
+                partial = True
+                break
+            name = e.name
+            try:
+                if e.is_symlink():
+                    continue
+                if e.is_dir(follow_symlinks=False):
+                    if not name.startswith(".") and name not in SKIP_DUP_DIRS \
+                            and not name.endswith((".app", ".photoslibrary", ".bundle")):
+                        stack.append(e.path)
+                    continue
+                st = e.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            if st.st_size >= threshold_bytes:
+                by_size.setdefault(st.st_size, []).append((e.path, st.st_mtime))
+    groups = []
+    for size, files in by_size.items():
+        if len(files) < 2 or time.monotonic() > deadline + timeout:
+            continue
+        quick = {}
+        for p, m in files:
+            k = _hash(p, 64 * 1024)
+            if k:
+                quick.setdefault(k, []).append((p, m))
+        for cands in quick.values():
+            if len(cands) < 2:
+                continue
+            full = {}
+            for p, m in cands:
+                k = _hash(p)
+                if k:
+                    full.setdefault(k, []).append((p, m))
+            for same in full.values():
+                if len(same) > 1:
+                    same.sort(key=lambda x: x[1])  # oldest first = the "original"
+                    groups.append({"size": size, "keep": same[0][0],
+                                   "duplicates": [p for p, _ in same[1:]],
+                                   "reclaimable": size * (len(same) - 1)})
+    groups.sort(key=lambda g: g["reclaimable"], reverse=True)
+    return groups[:limit], partial
+
+
 def print_report(data):
     fs = data["free_space"]
     print("Disk: %s free of %s  (home: %s, OS: %s)" % (
@@ -291,6 +370,13 @@ def print_report(data):
             extra = "  (sparse; shows as %s)" % human(r["logical_bytes"]) if r["sparse"] else ""
             print("%10s  %s%s" % (human(r["bytes"]), r["path"], extra))
         print()
+    if data.get("duplicates"):
+        print("DUPLICATE FILES (identical content; keep one, trash the rest)")
+        for g in data["duplicates"]:
+            print("%10s  keep %s" % (human(g["reclaimable"]), g["keep"]))
+            for p in g["duplicates"]:
+                print("            dup  %s" % p)
+        print()
     t = data["totals"]
     print("Safe to clear: %s   Needs your decision: %s   Possible leftovers: %s" % (
         human(t["safe_bytes"]), human(t["review_bytes"]), human(t["leftover_bytes"])))
@@ -304,6 +390,8 @@ def main(argv=None):
     ap.add_argument("--home", action="store_true", help="break down the home folder")
     ap.add_argument("--large-files", type=float, metavar="MB",
                     help="list files larger than MB in the home folder")
+    ap.add_argument("--duplicates", type=float, metavar="MB",
+                    help="find identical files larger than MB in your own folders")
     ap.add_argument("--no-leftovers", action="store_true", help="skip leftover detection")
     add_override_args(ap)
     args = ap.parse_args(argv)
@@ -335,6 +423,10 @@ def main(argv=None):
         files, partial = scan_large_files(int(args.large_files * 1_000_000), args.timeout * 3)
         data["large_files"] = files
         data["large_files_partial"] = partial
+    if args.duplicates:
+        groups, partial = scan_duplicates(int(args.duplicates * 1_000_000), args.timeout * 3)
+        data["duplicates"] = groups
+        data["duplicates_partial"] = partial
     if args.json:
         json.dump(data, sys.stdout, indent=2)
         print()

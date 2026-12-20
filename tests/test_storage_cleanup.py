@@ -148,6 +148,15 @@ class SafetyTests(FakeHome):
         os.symlink(outside, link)
         self.assertEqual(common.check_removable(link), "outside your home folder")
 
+    def test_refuses_photo_library(self):
+        lib = os.path.join(self.home, "Pictures", "Photos Library.photoslibrary")
+        write(os.path.join(lib, "originals", "a.jpg"))
+        self.assertIsNotNone(common.check_removable(lib))
+        self.assertIsNotNone(common.check_removable(os.path.join(lib, "originals")))
+        os.makedirs(os.path.join(self.home, "Old"))
+        shutil.move(lib, os.path.join(self.home, "Old"))
+        self.assertIsNotNone(common.check_removable(os.path.join(self.home, "Old")))
+
     def test_allows_cache(self):
         p = os.path.join(self.home, ".gradle", "caches")
         os.makedirs(p)
@@ -239,6 +248,40 @@ class ScanCleanTests(FakeHome):
         out = self.run_json(clean.main, ["--paths", os.path.join(self.home, "Documents"), "--yes"])
         self.assertTrue(out["results"][0]["status"].startswith("refused"))
         self.assertTrue(os.path.isdir(os.path.join(self.home, "Documents")))
+
+
+class EverydayTests(FakeHome):
+    def test_duplicates(self):
+        data = os.urandom(2_000_000)
+        for rel in ("Documents/a/movie.mp4", "Pictures/copy of movie.mp4", "Desktop/movie (1).mp4"):
+            p = os.path.join(self.home, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as f:
+                f.write(data)
+        write(os.path.join(self.home, "Documents", "other.bin"), 2_000_000)  # same size, different
+        write(os.path.join(self.home, ".hidden", "movie.mp4"), 10)
+        out = self.run_json(scan.main, ["--duplicates", "1", "--no-leftovers", "--min-mb", "1"])
+        self.assertEqual(len(out["duplicates"]), 1)
+        g = out["duplicates"][0]
+        self.assertEqual(len(g["duplicates"]), 2)
+        self.assertEqual(g["reclaimable"], 4_000_000)
+        # duplicates are removed with --paths, which always goes to the Trash
+        res = self.run_json(clean.main, ["--paths"] + g["duplicates"] + ["--yes"])
+        self.assertTrue(all(r["status"] == "done" for r in res["results"]))
+        self.assertTrue(os.path.exists(g["keep"]))
+
+    def test_installers_in_downloads(self):
+        ext = {"darwin": "dmg", "windows": "exe", "linux": "deb"}[OS]
+        inst = os.path.join(self.home, "Downloads", "Setup." + ext)
+        keep = os.path.join(self.home, "Downloads", "report.pdf")
+        write(inst)
+        write(keep)
+        out = self.run_json(scan.main, ["--min-mb", "1", "--no-leftovers"])
+        self.assertIn("old-installers", [t["id"] for t in out["targets"]])
+        self.run_json(clean.main, ["--ids", "old-installers", "--allow-review", "--yes"])
+        self.assertFalse(os.path.exists(inst))
+        self.assertTrue(os.path.exists(keep))
+        self.assertTrue(os.path.isdir(os.path.join(self.home, "Downloads")))
 
 
 class ForeignScanTests(FakeHome):

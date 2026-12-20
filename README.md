@@ -1,86 +1,77 @@
 # storage-cleanup
 
-A Claude skill that finds and safely clears wasted disk space on **macOS, Windows and Linux**. It covers developer caches (npm, Gradle, Xcode, pip, Expo, Docker...), app caches, leftovers from uninstalled apps, and the mysterious "Documents" / "Other" / "System Data" storage.
+**Free up disk space on any computer, safely.** A Claude skill for macOS, Windows and Linux that finds what's filling your drive, explains it in plain words, and clears only what you approve.
 
-Say *"my disk is full"* or *"clean up my storage"*. Claude scans everything, shows one list of what's safe, asks once, cleans, and tells you how much space you got back.
+Just tell Claude *"my disk is almost full"*, *"what's taking up my storage?"* or *"clean up my computer"*. Claude scans your machine and shows you one simple list: what's safe to remove, what needs your decision, and how much space each item frees. It asks once, cleans, and tells you how much space you got back.
 
-```
-KNOWN CACHES AND DATA
-id                           size  safety  method   notes
-npm-cache                 12.0 GB  safe    command  Re-downloads packages when a project needs them.
-orbstack-data             10.3 GB  review  trash    All containers and images. [app not installed (leftover); Finder may show 246.2 GB (sparse)]
-gradle-cache               4.3 GB  safe    delete   Next Android/Java build is slower once.
-expo-cache                 3.3 GB  safe    delete   Keeps your Expo login (state.json) and codesigning.
+## What it finds
 
-POSSIBLE LEFTOVERS FROM UNINSTALLED APPS (verify before removing)
-  634.1 MB  ~/Library/Application Support/TabNine
+**For everyone**
+- **Junk that rebuilds itself:** app caches, browser caches (not your logins or history), temporary files, old logs, crash reports, thumbnail caches
+- **Forgotten downloads:** installer files (`.dmg`, `.pkg`, `.exe`, `.msi`, `.deb`...) you already used
+- **Leftovers from apps you uninstalled:** data folders that stayed behind
+- **Duplicate files:** identical copies of the same photo, video or document
+- **Large files:** the biggest single files in your home folder, so you can decide
+- **Phone backups and message attachments:** old iPhone/iPad backups and chat media (it shows you where they are; you decide)
+- **The mystery storage:** what is really inside "Documents", "Other" or "System Data" in your storage settings
 
-Safe to clear: 19.6 GB   Needs your decision: 10.3 GB   Possible leftovers: 0.8 GB
-```
+**For developers too**
+- Package and build caches: npm, Yarn, pnpm, Bun, pip, uv, Cargo, Go, Gradle, Maven, Xcode, CocoaPods, Homebrew
+- Downloaded browsers for test tools, emulators, simulators and container disk images (reported with their real size, not the inflated one your file manager can show)
+
+## How it keeps your files safe
+
+Nothing is removed without your yes, and the safety rules live in the code, not just in the instructions:
+
+- **Scanning only reads.** Cleaning runs as a preview first and changes nothing until confirmed.
+- **Your own files are off limits.** It never removes your Documents, Desktop, Downloads, Pictures, Music or Videos folders, your cloud-drive folders, photo libraries, mail, messages or keychains. Inside your folders it only offers specific items you have seen, such as installer files and duplicate copies.
+- **Reversible by default.** App data, installers, duplicates and leftovers go to the Trash or Recycle Bin. Only caches that rebuild themselves are deleted directly.
+- **"Your call" items** (phone backups, downloaded AI models, container images, old archives) need a separate confirmation, and some are left for you to remove in the app that owns them.
+- **Apps stay healthy.** Caches of apps that are still open are skipped.
+- **Nothing outside your home folder** is touched, apart from the temporary-files folder on Windows.
+
+## Privacy and what it runs
+
+- **No network access.** The skill never uploads, downloads or sends anything. File names and sizes stay on your computer and in your conversation with Claude.
+- **Readable source only.** Everything is plain Python 3.8+ using the standard library, with no packages to install.
+- **Commands it may run on your computer**, only while cleaning and only for the matching item:
+  - `npm cache clean --force`, `pnpm store prune`, `brew cleanup --prune=all`, `gradle --stop`, `xcrun simctl delete unavailable`: each tool's own cleanup command, used only when that tool is installed
+  - `ps` (macOS and Linux) or `tasklist` (Windows), to see which apps are open so their caches are skipped
+  - `osascript` (macOS: asks Finder to move items to the Trash, so "Put Back" works) or `gio trash` (Linux), to move items to the Trash
+- **What it reads:** folder sizes under your home folder, and the list of installed apps (`/Applications` on macOS, the installed-programs list on Windows, app entries on Linux). It reads file contents only when you ask it to look for duplicates, to compare them.
 
 ## Install
 
-### Claude app (claude.ai, desktop)
-1. Download `storage-cleanup.skill` from the [latest release](https://github.com/tilakoli/storage-cleanup/releases/latest).
-2. Upload it in **Settings > Capabilities > Skills** (your organization may need to allow custom skills).
+**Claude app (claude.ai, desktop):** download `storage-cleanup.skill` from the [latest release](https://github.com/tilakoli/storage-cleanup/releases/latest) and upload it under **Settings > Capabilities > Skills**. Your organization may need to allow custom skills.
 
-### Claude Code
+**Claude Code:**
 ```
 /plugin marketplace add tilakoli/storage-cleanup
 /plugin install storage-cleanup@storage-cleanup
 ```
-Or copy `skills/storage-cleanup` into `~/.claude/skills/`.
 
-### Without Claude
-The scripts work on their own (Python 3.8+, no dependencies):
+## Use it without Claude
+
+The scripts also work on their own:
 ```
-python3 skills/storage-cleanup/scripts/scan.py --home
-python3 skills/storage-cleanup/scripts/clean.py --ids npm-cache gradle-cache        # dry run
-python3 skills/storage-cleanup/scripts/clean.py --ids npm-cache gradle-cache --yes
+python3 skills/storage-cleanup/scripts/scan.py --home --duplicates 10
+python3 skills/storage-cleanup/scripts/clean.py --ids browser-caches app-caches        # preview
+python3 skills/storage-cleanup/scripts/clean.py --ids browser-caches app-caches --yes  # clean
 ```
-On Windows use `py` instead of `python3`.
+On Windows, use `py` instead of `python3`. Run `scan.py --help` and `clean.py --help` to see every option.
 
-## Safety model
+## Supported systems
 
-The rules live in the code, not just in the prompt:
+macOS, Windows 10 and 11, and common Linux desktops. Automated tests run on all three for every change.
 
-- `scan.py` is read-only.
-- `clean.py` is a dry run unless you pass `--yes`.
-- It only touches known cache targets, or folders you pass explicitly, and those always go to the Trash or Recycle Bin.
-- It never goes outside your home folder, never into Documents, Desktop, Downloads, `.ssh`, Keychains, cloud drives or similar, and never removes a parent of one.
-- Items marked `review` (models, archives, container data) need `--allow-review`. Items marked `never` or `manual` are refused, with instructions instead.
-- It skips caches of apps that are still running.
-- Sizes are real on-disk usage, so sparse Docker and VM images aren't over-reported.
+## Contributing
 
-## What it covers
-
-| | macOS | Windows | Linux |
-|---|---|---|---|
-| npm / Yarn / pnpm / Bun / npx | ✓ | ✓ | ✓ |
-| Expo, Playwright, Puppeteer | ✓ | ✓ | ✓ |
-| Gradle, Maven, Android AVDs | ✓ | ✓ | ✓ |
-| pip, uv, Hugging Face, Cargo, Go | ✓ | ✓ | ✓ |
-| Xcode DerivedData, device support, archives, simulators, CocoaPods | ✓ | | |
-| Homebrew | ✓ | | ✓ |
-| Docker / OrbStack / WSL disks (reported, guided) | ✓ | ✓ | |
-| Browser caches (not profiles) | ✓ | ✓ | ✓ |
-| OS temp, logs, crash dumps, thumbnails | ✓ | ✓ | ✓ |
-| Leftovers of uninstalled apps | ✓ | ✓ | ✓ |
-| Home folder breakdown, large files | ✓ | ✓ | ✓ |
-
-Admin-level cleanups (Time Machine snapshots, Windows Update, apt/dnf caches, journald) are explained in [`references/platforms.md`](skills/storage-cleanup/references/platforms.md), so you run them yourself.
-
-## Development
-
+Every location the skill knows about is one entry in [`skills/storage-cleanup/scripts/targets.py`](skills/storage-cleanup/scripts/targets.py): its system, paths, safety level and how to clean it. To add one, add an entry and run:
 ```
-python -m unittest discover -s tests -v   # runs in a throwaway fake home folder
-python tools/build_skill.py               # builds dist/storage-cleanup.skill
+python -m unittest discover -s tests -v
 ```
-
-CI runs the tests on Ubuntu, macOS and Windows. Pushing a `v*` tag publishes a release with the `.skill` file attached.
-
-To add a cache location, add an entry to [`scripts/targets.py`](skills/storage-cleanup/scripts/targets.py) with its OS, paths, safety and method, then run the tests. PRs welcome.
+The tests run in a throwaway folder and never touch your real files. Issues and pull requests are welcome. Please report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)

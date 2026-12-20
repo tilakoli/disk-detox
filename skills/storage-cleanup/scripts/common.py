@@ -362,6 +362,11 @@ def allowed_roots():
     return roots
 
 
+# Libraries managed by Photos, Music, Lightroom etc. are never touched.
+MEDIA_LIBRARIES = (".photoslibrary", ".musiclibrary", ".tvlibrary", ".lrlibrary",
+                   ".lrcat", ".aplibrary", "iphoto library")
+
+
 def check_removable(path):
     """Return None if `path` may be removed, else a reason string."""
     rp = _real(path)
@@ -376,4 +381,12 @@ def check_removable(path):
             return "protected location"
         if prot.startswith(rp.rstrip(os.sep) + os.sep):
             return "contains a protected location"
+    if any(part.lower().endswith(MEDIA_LIBRARIES) for part in rp.split(os.sep)):
+        return "inside a photo or media library"
+    if os.path.isdir(path) and not os.path.islink(path):
+        try:
+            if any(c.lower().endswith(MEDIA_LIBRARIES) for c in os.listdir(path)):
+                return "contains a photo or media library"
+        except OSError:
+            pass
     return None

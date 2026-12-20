@@ -3,7 +3,7 @@
 ## macOS
 
 **Storage settings categories**
-- *Documents*: catch-all for files in the home folder that macOS doesn't classify, including hidden dev folders (`~/.npm`, `~/.gradle`, `~/.expo`, `~/.nvm`) and most of `~/Library`.
+- *Documents*: catch-all for files in the home folder that macOS doesn't classify, including most of `~/Library` (app data and caches) and hidden folders such as `~/.npm` or `~/.cache`.
 - *System Data*: Time Machine local snapshots, caches, VM swap, logs. It shrinks by itself over time.
 - *Developer*: Xcode, simulators, DerivedData.
 
@@ -15,10 +15,12 @@
 | Homebrew old versions | `brew cleanup --prune=all` | Already offered by the `homebrew-cache` target |
 | iOS simulators | `xcrun simctl delete unavailable`, or Xcode > Settings > Platforms | Removing runtimes frees GBs |
 | Old iOS device backups | Finder > device > Manage Backups | Ask first, they can't be recreated |
-| Mail attachments | Mail > Settings, or delete large mails | Never automate |
+| Mail attachments | Delete large emails in Mail; attachment copies are offered by the `mail-downloads` target | Never automate mail itself |
+| Messages attachments | System Settings > General > Storage > Messages, or Messages > Settings > Keep Messages | Review large attachments there |
+| Photos | Photos > Settings > iCloud > Optimize Mac Storage | Never touch the library directly |
 
 **Gotchas**
-- Finder shows logical sizes for sparse images. OrbStack can show 246 GB while using 10 GB on disk. Get Info's "on disk" figure is the real one.
+- Finder shows logical sizes for sparse disk images. A container or VM image can show hundreds of GB while using a fraction of that. Get Info's "on disk" figure is the real one.
 - `~/Library/Application Support` and `~/Library/Containers` can be blocked for sandboxed shells. Use Finder (cmd+shift+G, list view, cmd+J > Calculate all sizes).
 - cmd+shift+. shows hidden files in Finder. Turn it off again afterwards.
 - Apps rewrite their caches while running, so quit them first.

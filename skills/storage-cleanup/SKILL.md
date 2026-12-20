@@ -1,90 +1,93 @@
 ---
 name: storage-cleanup
-description: Find and safely clear wasted disk space on macOS, Windows or Linux - developer caches (npm, Gradle, Xcode, pip, Docker...), app caches, leftovers from uninstalled apps, and the mysterious "Documents"/"Other"/"System Data" storage. Use when the user says their disk is full, storage is low, asks what is using space, or asks to clean caches or junk files.
+description: Find and safely free up disk space on macOS, Windows or Linux. Covers caches, temporary files, forgotten installers, duplicate and large files, leftovers from uninstalled apps, phone backups, developer caches, and the mysterious "Documents", "Other" or "System Data" storage. Use when someone says their disk or storage is full or low, asks what is taking up space, or asks to clean up their computer, caches or junk files.
 license: MIT
 ---
 
 # Storage cleanup
 
-Free real disk space with as little back-and-forth as possible: **scan everything first, show one ranked list, get one go-ahead, clean, report.** The bundled scripts do the measuring and enforce the safety rules, so use them rather than improvising `rm` commands.
+Help anyone, technical or not, get disk space back safely. Work in one pass: **scan everything, show one clear list, get one yes, clean, report.** Use the bundled scripts rather than improvising delete commands. They measure real sizes and enforce the safety rules.
 
-- `scripts/scan.py`: read-only scan. Prints a report, or JSON with `--json`.
-- `scripts/clean.py`: cleans by target id or leftover path. Dry run by default; changes nothing without `--yes`.
-- `references/platforms.md`: what each OS's storage categories mean, plus admin-only cleanups.
-- `references/manual-fallback.md`: steps for when you can only click through Finder, Explorer or a file manager.
+- `scripts/scan.py`: read-only. Prints a report, or JSON with `--json`.
+- `scripts/clean.py`: cleans by target id or path. Preview by default; nothing changes without `--yes`.
+- `references/platforms.md`: what each system's storage categories mean, plus cleanups only the user can do (admin rights, app settings).
+- `references/manual-fallback.md`: click-by-click steps when you can only see the screen.
 
-Both scripts use only the standard library and run on Python 3.8+. Use `python3` on macOS/Linux and `py` or `python` on Windows.
+Both scripts need only Python 3.8+ and its standard library. Use `python3` on macOS and Linux, and `py` (or `python`) on Windows.
 
-## 1. Pick the right way to run
+## 1. Choose how to run
 
-| Your situation | How to run |
+| Situation | What to do |
 |---|---|
-| You have a shell on the user's machine (Claude Code, a local agent) | `python3 <skill>/scripts/scan.py --home` |
-| Your shell is a VM or container with the user's folders **mounted** (e.g. a linked computer in the Claude app) | Add `--os darwin\|windows\|linux --home-dir <mounted home>`. Add `--apps-dir <mounted Applications folder>` to enable leftover detection. In this mode the scripts can't see running apps, so ask the user to quit the apps involved. Tool commands (`npm`, `brew`, `xcrun`) are skipped and folders are deleted directly instead. |
-| You can only see the screen (computer use, no shell) | Follow `references/manual-fallback.md` |
-| Python is missing | macOS: `xcode-select --install` provides python3. Windows: `winget install Python.Python.3.12`. Or use the manual fallback. |
+| You have a shell on the person's computer | `python3 <skill>/scripts/scan.py --home` |
+| Your shell is a sandbox with the person's folders **mounted** | Add `--os darwin\|windows\|linux --home-dir <mounted home folder>`, plus `--apps-dir <mounted apps folder>` to detect leftovers. The scripts can't see open apps from there, so ask the person to quit the apps involved. Tool cleanup commands are skipped and folders are removed directly. |
+| You can only see and click the screen | Follow `references/manual-fallback.md` |
+| Python isn't installed | macOS: `xcode-select --install`. Windows: `winget install Python.Python.3.12`. Otherwise use the manual fallback. |
 
-Some folders can't be mounted or read from a sandbox, such as macOS `~/Library/Application Support` or an app's own data folder. Check those visually (Finder list view with "Calculate all sizes") and say which parts you couldn't scan.
+If some folders can't be read from where you run (sandboxes often block app-data folders), check them in the file manager instead, and say which parts you couldn't scan.
 
 ## 2. Scan
 
 ```
-python3 scripts/scan.py --home            # caches, leftovers, home folder breakdown
-python3 scripts/scan.py --large-files 1000  # add: single files over 1 GB
-python3 scripts/scan.py --json            # when you want to post-process
+python3 scripts/scan.py --home                       # caches, leftovers, home folder breakdown
+python3 scripts/scan.py --large-files 1000           # also: single files over 1 GB
+python3 scripts/scan.py --duplicates 10              # also: identical files over 10 MB
+python3 scripts/scan.py --json                       # for post-processing
 ```
 
-The scan can take a few minutes on big homes. Each item stops after `--timeout` seconds (default 60) and is then marked as a minimum size.
+A full scan can take a few minutes. Each item gives up after `--timeout` seconds (default 60) and is then marked as a minimum size. Ask whether the person wants duplicates and large files checked, or include them when they asked for a thorough cleanup. Those scans look through their personal folders.
 
-Things to tell the user while presenting results:
-- **"Documents" (macOS), "Other" (Windows) and "System Data" are catch-all categories.** They include hidden developer folders, which is why the real Documents folder can look empty while Storage shows tens of GB.
-- **Sparse disk images** (Docker, OrbStack, VMs, WSL) show a huge size in Finder or Explorer but use far less. The scan reports real usage and flags the gap.
-- Anything moved to the Trash or Recycle Bin frees space only once it's emptied.
+Explain these when they come up, in plain words:
+- **"Documents", "Other" and "System Data" are catch-all categories** in storage settings. They include hidden app and cache folders, which is why the real Documents folder can look nearly empty.
+- **Some disk images report a fake size.** Container and virtual-machine images can show hundreds of GB in a file manager while using far less. The scan shows the real figure.
+- **Anything moved to the Trash or Recycle Bin frees space only once it's emptied.**
 
 ## 3. Present one list, ask once
 
-Group the results and keep them short:
-1. **Safe to clear** (`safety: safe`): rebuildable caches. Give the total.
-2. **Your call** (`safety: review`): removable but might hold something wanted (models, archives, container images, old Node versions). Say what's lost.
-3. **Possible leftovers**: folders of apps that look uninstalled. Verify each one first. A recent modified date or a related app under another name (e.g. Arc data while Dia is installed) means "ask", not "safe".
-4. **Only you can do this** (`method: manual`): the user has to act (quit an app first, admin rights, the app's own UI). Give the exact step.
+Translate ids into plain names, and keep it short:
+1. **Safe to clear** (`safety: safe`): things that rebuild themselves (caches, temp files, logs). Give the total.
+2. **Your call** (`safety: review`): installers in Downloads, downloaded models, archives, container images. Say what would be lost.
+3. **Duplicates and large files**: show where each copy lives. Suggest keeping the oldest copy or the one in the most sensible folder, and let the person choose.
+4. **Possible leftovers**: data of apps that look uninstalled. Check each one before calling it safe. A folder changed recently, or one that belongs to an app installed under a different name, means "ask".
+5. **Only you can do this** (`method: manual`): phone backups, message attachments, items needing admin rights. Give the exact steps from the note or `references/platforms.md`.
 
-Never list `safety: never` items as cleanable. Mention them only to explain where space went (e.g. the Spotlight index).
+Never present `safety: never` items as removable. Mention them only to explain where space went.
 
-Then ask one question, e.g. "Clear the safe ones (~19 GB) and move TabNine + GitKraken leftovers to the Trash?" Say which items are deleted permanently (rebuildable caches) and which go to the Trash.
+Then ask one question that names the items, e.g. "Clear the safe items (~6 GB) and move the 3 old installers and 2 duplicate videos to the Trash?" Say what is deleted directly (only self-rebuilding caches) and what goes to the Trash.
 
 ## 4. Clean
 
 ```
-python3 scripts/clean.py --ids npm-cache gradle-cache uv-cache            # dry run first
-python3 scripts/clean.py --ids npm-cache gradle-cache uv-cache --yes
-python3 scripts/clean.py --ids orbstack-data --allow-review --yes         # review items
-python3 scripts/clean.py --paths "<leftover folder>" --yes                # always to Trash
+python3 scripts/clean.py --ids browser-caches app-caches                  # preview
+python3 scripts/clean.py --ids browser-caches app-caches --yes
+python3 scripts/clean.py --ids old-installers --allow-review --yes        # "your call" items
+python3 scripts/clean.py --paths "<duplicate or leftover>" ... --yes      # always to Trash
 ```
 
 `clean.py` enforces the rules by itself:
 - It refuses `never` and `manual` items.
 - `review` items need `--allow-review`.
-- It won't touch anything outside the home folder, a protected folder (Documents, Desktop, `.ssh`, Keychains, cloud drives...) or a parent of one.
-- It skips items whose app is still running.
+- It never touches anything outside the home folder, a protected folder (Documents, Desktop, Downloads, Pictures, cloud drives, mail, keychains...) or a parent of one, or a photo or music library.
+- It skips caches of open apps.
 - `--paths` always go to the Trash.
 
-If it refuses something, relay the reason. Don't work around it with raw shell commands.
+If it refuses something, tell the person why. Don't work around it with raw shell commands.
 
-If the shell can't delete (a sandbox returns "Operation not permitted"), request delete permission for exactly those folders, or move the items to the Trash through the file manager.
+If deleting fails with a permission error in a sandbox, ask for delete permission for exactly those folders, or move the items to the Trash through the file manager.
 
 ## 5. Report
 
-Give the free space before and after (`clean.py` prints both), what went to the Trash and needs emptying, and what was skipped and why. Spell out any manual steps that are left, e.g. "Quit Claude, then delete ~/Library/Application Support/Claude/vm_bundles".
+Give the free space before and after (`clean.py` prints both). Say what went to the Trash and needs emptying, what was skipped and why, and any steps left for the person, with exact instructions.
 
 ## Rules
 
-- Nothing is removed without the user's explicit yes for those items. A yes covers only what was named.
-- Prefer the Trash for app data. Permanent delete is only for rebuildable caches, and say so.
-- Never touch browser profiles, mail, photos, messages, password stores, cloud-synced folders or the user's own documents. Never run `docker system prune` or uninstall apps unless the user asked for exactly that.
+- Nothing is removed without the person's explicit yes for those items. A yes covers only what was named.
+- Prefer the Trash. Delete directly only caches that rebuild themselves, and say so.
+- Never touch personal documents, photos, music, mail, messages, passwords, browser profiles or cloud-synced folders. Duplicates are the one exception, and only the extra copies the person picked.
+- Don't uninstall apps, empty the Trash or run admin commands unless the person asks for exactly that.
 - Be honest about partial scans and folders you couldn't read.
-- Keep replies short: one table plus one question.
+- Keep replies short and jargon-free: one table plus one question.
 
 ## Extending
 
-Targets live in `scripts/targets.py`, one dict each, with OS, paths, safety and method. Add new ones there; `tests/` checks the catalog's consistency.
+Each location is one entry in `scripts/targets.py`, with its system, paths, safety level and method. The tests in `tests/` check the catalog's consistency.

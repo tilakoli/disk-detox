@@ -5,10 +5,11 @@ Same flow as the scripts: look at everything, present one list, get one yes, the
 ## macOS (Finder)
 1. Open Finder and press **cmd+shift+G**. Go to `~/Library/Caches`, `~/Library/Application Support`, `~/Library/Group Containers`, `~/Library/Developer`, and the home folder itself.
 2. Use list view (**cmd+2**). Press **cmd+J**, tick **Calculate all sizes**, and sort by Size.
-3. Press **cmd+shift+.** to show hidden folders (`.npm`, `.gradle`, `.expo`, `.nvm`, `.cache`). Turn it off again when done.
-4. For anything that looks huge (Docker/OrbStack), select it and press **cmd+I**. Trust the "on disk" figure, not the logical size.
-5. To check for leftovers, compare folder names against `/Applications`.
-6. Remove with **cmd+delete** (moves to Trash). Quit the related app first.
+3. Press **cmd+shift+.** to show hidden folders (such as `.cache`). Turn it off again when done.
+4. For anything that looks huge, especially disk images, select it and press **cmd+I**. Trust the "on disk" figure, not the logical size.
+5. Also check System Settings > General > Storage: its recommendations and per-app lists (Messages, Photos, iOS Files) clear space safely.
+6. To check for leftovers, compare folder names against `/Applications`.
+7. Remove with **cmd+delete** (moves to Trash). Quit the related app first.
 
 ## Windows (File Explorer)
 1. Press **Win+R**, type `%LOCALAPPDATA%` and press Enter. Then try `%APPDATA%`, `%TEMP%` and `%USERPROFILE%`.
