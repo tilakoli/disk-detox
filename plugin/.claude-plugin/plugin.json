@@ -1,7 +1,7 @@
 {
   "name": "disk-detox",
   "displayName": "Disk Detox",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Free up disk space safely on macOS, Windows and Linux: caches, temp files, old installers, duplicates, large files, leftovers of uninstalled apps and developer caches. Nothing is removed without your approval.",
   "author": {
     "name": "Tilak Oli"
