@@ -57,6 +57,11 @@ Full details are in the [privacy policy](https://github.com/tilakoli/disk-detox/
 /plugin install disk-detox@disk-detox
 ```
 
+**Other agents (via [skills.sh](https://skills.sh)):**
+```
+npx skills add tilakoli/disk-detox
+```
+
 ## Use it without Claude
 
 The scripts also work on their own:
